@@ -2,9 +2,14 @@ package email
 
 import "context"
 
+type Address struct {
+	Name    string
+	Address string
+}
+
 type Email struct {
-	FromAddress      string
-	ToAddresses      []string
+	From            Address
+	ToAddresses     []string
 	CCAddresses      []string
 	BCCAddresses     []string
 	ReplyToAddresses []string

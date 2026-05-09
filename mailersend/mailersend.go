@@ -59,7 +59,7 @@ func (m *MailerSendSender) SendEmail(ctx context.Context, e email.Email) error {
 func emailToMessage(e email.Email) *mailersend.Message {
 	msg := &mailersend.Message{}
 
-	msg.SetFrom(mailersend.From{Email: e.FromAddress})
+	msg.SetFrom(mailersend.From{Name: e.From.Name, Email: e.From.Address})
 	msg.SetSubject(e.Subject)
 
 	recipients := make([]mailersend.Recipient, len(e.ToAddresses))
@@ -132,7 +132,7 @@ func mapMailerSendError(err error) error {
 }
 
 func validateEmail(e email.Email) error {
-	if e.FromAddress == "" {
+	if e.From.Address == "" {
 		return email.NewValidationError("from address is required", nil)
 	}
 	if len(e.ToAddresses) == 0 && len(e.CCAddresses) == 0 && len(e.BCCAddresses) == 0 {

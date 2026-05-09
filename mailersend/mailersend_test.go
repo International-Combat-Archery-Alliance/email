@@ -29,7 +29,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with HTML and text body",
 			e: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello</h1>",
@@ -39,7 +39,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with only HTML body",
 			e: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello</h1>",
@@ -48,7 +48,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with only text body",
 			e: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Hello",
@@ -57,7 +57,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with CC and BCC",
 			e: email.Email{
-				FromAddress:  "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses:  []string{"recipient@example.com"},
 				CCAddresses:  []string{"cc@example.com"},
 				BCCAddresses: []string{"bcc@example.com"},
@@ -68,7 +68,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with reply-to",
 			e: email.Email{
-				FromAddress:      "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses:      []string{"recipient@example.com"},
 				ReplyToAddresses: []string{"replyto@example.com"},
 				Subject:          "Test Subject",
@@ -105,7 +105,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing recipients",
 			e: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				Subject:     "Test",
 				HTMLBody:    "<h1>Hello</h1>",
 			},
@@ -113,7 +113,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing subject",
 			e: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				HTMLBody:    "<h1>Hello</h1>",
 			},
@@ -121,7 +121,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing body",
 			e: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test",
 			},
@@ -199,7 +199,7 @@ func TestSendEmail_ErrorMapping(t *testing.T) {
 			}
 			sender := NewMailerSendSenderWithClient(mock)
 			err := sender.SendEmail(context.Background(), email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test",
 				HTMLBody:    "<h1>Hello</h1>",

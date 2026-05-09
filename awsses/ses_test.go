@@ -30,7 +30,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with HTML and text body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello World</h1>",
@@ -40,7 +40,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with only HTML body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello World</h1>",
@@ -49,7 +49,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with only text body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Hello World",
@@ -58,7 +58,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with CC and BCC",
 			email: email.Email{
-				FromAddress:  "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses:  []string{"recipient@example.com"},
 				CCAddresses:  []string{"cc@example.com"},
 				BCCAddresses: []string{"bcc@example.com"},
@@ -69,7 +69,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with reply-to addresses",
 			email: email.Email{
-				FromAddress:      "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses:      []string{"recipient@example.com"},
 				ReplyToAddresses: []string{"replyto@example.com"},
 				Subject:          "Test Subject",
@@ -79,7 +79,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with single attachment",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Hello World",
@@ -96,7 +96,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with multiple attachments",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello World</h1>",
@@ -125,7 +125,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with empty attachments slice",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Hello World",
@@ -139,8 +139,8 @@ func TestSendEmail_Success(t *testing.T) {
 			client := &mockSESClient{
 				sendEmailFunc: func(ctx context.Context, params *sesv2.SendEmailInput, optFns ...func(*sesv2.Options)) (*sesv2.SendEmailOutput, error) {
 					// Verify the request is constructed correctly
-					if params.FromEmailAddress == nil || *params.FromEmailAddress != tt.email.FromAddress {
-						t.Errorf("expected FromEmailAddress %s, got %v", tt.email.FromAddress, params.FromEmailAddress)
+					if params.FromEmailAddress == nil || *params.FromEmailAddress != tt.email.From.Address {
+						t.Errorf("expected FromEmailAddress %s, got %v", tt.email.From.Address, params.FromEmailAddress)
 					}
 					if len(params.Destination.ToAddresses) != len(tt.email.ToAddresses) {
 						t.Errorf("expected %d ToAddresses, got %d", len(tt.email.ToAddresses), len(params.Destination.ToAddresses))
@@ -236,7 +236,7 @@ func TestAttachmentConversion(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			testEmail := email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Test body",
@@ -316,7 +316,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "invalid from address format",
 			email: email.Email{
-				FromAddress: "invalid-email",
+				From: email.Address{Address: "invalid-email"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test",
 				TextBody:    "Hello",
@@ -326,7 +326,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "no recipients",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				Subject:     "Test",
 				TextBody:    "Hello",
 			},
@@ -335,7 +335,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "invalid recipient address",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"invalid-email"},
 				Subject:     "Test",
 				TextBody:    "Hello",
@@ -345,7 +345,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing subject",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				TextBody:    "Hello",
 			},
@@ -354,7 +354,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test",
 			},
@@ -457,7 +457,7 @@ func TestSendEmail_AWSErrors(t *testing.T) {
 	}
 
 	validEmail := email.Email{
-		FromAddress: "sender@example.com",
+		From: email.Address{Address: "sender@example.com"},
 		ToAddresses: []string{"recipient@example.com"},
 		Subject:     "Test Subject",
 		TextBody:    "Hello World",
