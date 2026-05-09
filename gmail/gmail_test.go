@@ -60,11 +60,11 @@ func (g *testGmailSender) SendEmail(ctx context.Context, e email.Email) error {
 
 // Copy validation, message creation, and error mapping methods from original implementation
 func (g *testGmailSender) validateEmail(e email.Email) error {
-	if e.FromAddress == "" {
+	if e.From.Address == "" {
 		return email.NewValidationError("From address is required", nil)
 	}
 
-	if _, err := mail.ParseAddress(e.FromAddress); err != nil {
+	if _, err := mail.ParseAddress(e.From.Address); err != nil {
 		return email.NewInvalidEmailError("Invalid from address format", err)
 	}
 
@@ -93,7 +93,7 @@ func (g *testGmailSender) validateEmail(e email.Email) error {
 
 func (g *testGmailSender) createMessage(e email.Email) (*gmail.Message, error) {
 	headers := []string{
-		fmt.Sprintf("From: %s", e.FromAddress),
+		fmt.Sprintf("From: %s", e.From.Address),
 		fmt.Sprintf("To: %s", strings.Join(e.ToAddresses, ", ")),
 		fmt.Sprintf("Subject: %s", mime.QEncoding.Encode("utf-8", e.Subject)),
 		"MIME-Version: 1.0",
@@ -275,7 +275,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with HTML and text body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello World</h1>",
@@ -285,7 +285,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with only HTML body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello World</h1>",
@@ -294,7 +294,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with only text body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Hello World",
@@ -303,7 +303,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with CC and BCC",
 			email: email.Email{
-				FromAddress:  "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses:  []string{"recipient@example.com"},
 				CCAddresses:  []string{"cc@example.com"},
 				BCCAddresses: []string{"bcc@example.com"},
@@ -314,7 +314,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with reply-to addresses",
 			email: email.Email{
-				FromAddress:      "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses:      []string{"recipient@example.com"},
 				ReplyToAddresses: []string{"replyto@example.com"},
 				Subject:          "Test Subject",
@@ -324,7 +324,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with single attachment",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				TextBody:    "Hello World",
@@ -341,7 +341,7 @@ func TestSendEmail_Success(t *testing.T) {
 		{
 			name: "valid email with multiple attachments",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test Subject",
 				HTMLBody:    "<h1>Hello World</h1>",
@@ -406,7 +406,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "invalid from address format",
 			email: email.Email{
-				FromAddress: "invalid-email",
+				From: email.Address{Address: "invalid-email"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test",
 				TextBody:    "Hello",
@@ -416,7 +416,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "no recipients",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				Subject:     "Test",
 				TextBody:    "Hello",
 			},
@@ -425,7 +425,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "invalid recipient address",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"invalid-email"},
 				Subject:     "Test",
 				TextBody:    "Hello",
@@ -435,7 +435,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing subject",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				TextBody:    "Hello",
 			},
@@ -444,7 +444,7 @@ func TestSendEmail_ValidationErrors(t *testing.T) {
 		{
 			name: "missing body",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test",
 			},
@@ -600,7 +600,7 @@ func TestSendEmail_GmailAPIErrors(t *testing.T) {
 	}
 
 	validEmail := email.Email{
-		FromAddress: "sender@example.com",
+		From: email.Address{Address: "sender@example.com"},
 		ToAddresses: []string{"recipient@example.com"},
 		Subject:     "Test Subject",
 		TextBody:    "Hello World",
@@ -643,7 +643,7 @@ func TestMessageCreation(t *testing.T) {
 		{
 			name: "message with attachments",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test with attachments",
 				TextBody:    "Hello World",
@@ -660,7 +660,7 @@ func TestMessageCreation(t *testing.T) {
 		{
 			name: "multipart message with HTML and text",
 			email: email.Email{
-				FromAddress: "sender@example.com",
+				From: email.Address{Address: "sender@example.com"},
 				ToAddresses: []string{"recipient@example.com"},
 				Subject:     "Test multipart",
 				HTMLBody:    "<p>Hello <strong>World</strong></p>",

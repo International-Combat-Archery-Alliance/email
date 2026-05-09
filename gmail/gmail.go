@@ -60,7 +60,7 @@ func (g *GmailSender) SendEmail(ctx context.Context, e email.Email) error {
 
 func (g *GmailSender) createMessage(e email.Email) (*gmail.Message, error) {
 	headers := []string{
-		fmt.Sprintf("From: %s", e.FromAddress),
+		fmt.Sprintf("From: %s <%s>", mime.QEncoding.Encode("utf-8", e.From.Name), e.From.Address),
 		fmt.Sprintf("To: %s", strings.Join(e.ToAddresses, ", ")),
 		fmt.Sprintf("Subject: %s", mime.QEncoding.Encode("utf-8", e.Subject)),
 		"MIME-Version: 1.0",
@@ -171,11 +171,11 @@ func containsContentType(headers []string) bool {
 }
 
 func (g *GmailSender) validateEmail(e email.Email) error {
-	if e.FromAddress == "" {
+	if e.From.Address == "" {
 		return email.NewValidationError("From address is required", nil)
 	}
 
-	if _, err := mail.ParseAddress(e.FromAddress); err != nil {
+	if _, err := mail.ParseAddress(e.From.Address); err != nil {
 		return email.NewInvalidEmailError("Invalid from address format", err)
 	}
 

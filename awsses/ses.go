@@ -50,7 +50,7 @@ func (a *AWSSESSender) SendEmail(ctx context.Context, e email.Email) error {
 			CcAddresses:  e.CCAddresses,
 			BccAddresses: e.BCCAddresses,
 		},
-		FromEmailAddress: aws.String(e.FromAddress),
+		FromEmailAddress: aws.String(fromAddress(e.From)),
 		ReplyToAddresses: e.ReplyToAddresses,
 	})
 
@@ -104,12 +104,19 @@ func utf8Content(s string) *types.Content {
 	}
 }
 
+func fromAddress(from email.Address) string {
+	if from.Name != "" {
+		return fmt.Sprintf("%s <%s>", from.Name, from.Address)
+	}
+	return from.Address
+}
+
 func validateEmail(e email.Email) error {
-	if e.FromAddress == "" {
+	if e.From.Address == "" {
 		return email.NewValidationError("from address is required", nil)
 	}
 
-	if !isValidEmailAddress(e.FromAddress) {
+	if !isValidEmailAddress(e.From.Address) {
 		return email.NewInvalidEmailError("invalid from address format", nil)
 	}
 
