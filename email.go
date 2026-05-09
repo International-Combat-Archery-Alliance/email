@@ -26,3 +26,8 @@ type Attachment struct {
 type Sender interface {
 	SendEmail(ctx context.Context, e Email) error
 }
+
+type SubscriberManager interface {
+	CreateGroup(ctx context.Context, name string) (groupID string, err error)
+	AddSubscriberToGroup(ctx context.Context, email, name, groupID string) error
+}
