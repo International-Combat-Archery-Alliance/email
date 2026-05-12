@@ -22,8 +22,16 @@ func (m *mockSubscriberClient) Upsert(ctx context.Context, subscriber *mailerlit
 }
 
 type mockGroupClient struct {
+	listFunc   func(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error)
 	createFunc func(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error)
 	assignFunc func(ctx context.Context, groupID, subscriberID string) (*mailerlite.RootGroup, *mailerlite.Response, error)
+}
+
+func (m *mockGroupClient) List(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error) {
+	if m.listFunc != nil {
+		return m.listFunc(ctx, options)
+	}
+	return &mailerlite.RootGroups{Data: []mailerlite.Group{}}, nil, nil
 }
 
 func (m *mockGroupClient) Create(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error) {

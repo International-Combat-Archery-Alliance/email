@@ -34,5 +34,6 @@ type Sender interface {
 
 type SubscriberManager interface {
 	CreateGroup(ctx context.Context, name string) (groupID string, err error)
+	FindOrCreateGroup(ctx context.Context, name string) (groupID string, err error)
 	AddSubscriberToGroup(ctx context.Context, email, name, groupID string) error
 }
