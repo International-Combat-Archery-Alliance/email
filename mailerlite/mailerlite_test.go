@@ -22,8 +22,16 @@ func (m *mockSubscriberClient) Upsert(ctx context.Context, subscriber *mailerlit
 }
 
 type mockGroupClient struct {
+	listFunc   func(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error)
 	createFunc func(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error)
 	assignFunc func(ctx context.Context, groupID, subscriberID string) (*mailerlite.RootGroup, *mailerlite.Response, error)
+}
+
+func (m *mockGroupClient) List(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error) {
+	if m.listFunc != nil {
+		return m.listFunc(ctx, options)
+	}
+	return &mailerlite.RootGroups{Data: []mailerlite.Group{}}, nil, nil
 }
 
 func (m *mockGroupClient) Create(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error) {
@@ -127,6 +135,88 @@ func TestCreateGroup_Error(t *testing.T) {
 	manager := NewMailerLiteManagerWithClients(&mockSubscriberClient{}, mockGroup)
 
 	_, err := manager.CreateGroup(context.Background(), "Test")
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	var emailErr *email.Error
+	if !errors.As(err, &emailErr) {
+		t.Fatalf("expected email.Error, got %T", err)
+	}
+}
+
+func TestFindOrCreateGroup_Found(t *testing.T) {
+	mockGroup := &mockGroupClient{
+		listFunc: func(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error) {
+			return &mailerlite.RootGroups{Data: []mailerlite.Group{{ID: "grp-existing", Name: "Test Group"}}}, nil, nil
+		},
+	}
+	manager := NewMailerLiteManagerWithClients(&mockSubscriberClient{}, mockGroup)
+
+	id, err := manager.FindOrCreateGroup(context.Background(), "Test Group")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if id != "grp-existing" {
+		t.Errorf("expected group ID 'grp-existing', got %q", id)
+	}
+}
+
+func TestFindOrCreateGroup_NotFound(t *testing.T) {
+	mockGroup := &mockGroupClient{
+		listFunc: func(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error) {
+			return &mailerlite.RootGroups{Data: []mailerlite.Group{}}, nil, nil
+		},
+		createFunc: func(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error) {
+			return &mailerlite.RootGroup{Data: mailerlite.Group{ID: "grp-new", Name: groupName}}, nil, nil
+		},
+	}
+	manager := NewMailerLiteManagerWithClients(&mockSubscriberClient{}, mockGroup)
+
+	id, err := manager.FindOrCreateGroup(context.Background(), "New Group")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if id != "grp-new" {
+		t.Errorf("expected group ID 'grp-new', got %q", id)
+	}
+}
+
+func TestFindOrCreateGroup_ListError(t *testing.T) {
+	mockGroup := &mockGroupClient{
+		listFunc: func(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error) {
+			return nil, nil, &mailerlite.ErrorResponse{
+				Response: &http.Response{StatusCode: http.StatusInternalServerError},
+				Message:  "internal error",
+			}
+		},
+	}
+	manager := NewMailerLiteManagerWithClients(&mockSubscriberClient{}, mockGroup)
+
+	_, err := manager.FindOrCreateGroup(context.Background(), "Test")
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	var emailErr *email.Error
+	if !errors.As(err, &emailErr) {
+		t.Fatalf("expected email.Error, got %T", err)
+	}
+}
+
+func TestFindOrCreateGroup_CreateErrorAfterList(t *testing.T) {
+	mockGroup := &mockGroupClient{
+		listFunc: func(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error) {
+			return &mailerlite.RootGroups{Data: []mailerlite.Group{}}, nil, nil
+		},
+		createFunc: func(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error) {
+			return nil, nil, &mailerlite.ErrorResponse{
+				Response: &http.Response{StatusCode: http.StatusInternalServerError},
+				Message:  "create failed",
+			}
+		},
+	}
+	manager := NewMailerLiteManagerWithClients(&mockSubscriberClient{}, mockGroup)
+
+	_, err := manager.FindOrCreateGroup(context.Background(), "Test")
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}

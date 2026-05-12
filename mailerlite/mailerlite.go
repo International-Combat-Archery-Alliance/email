@@ -17,6 +17,7 @@ type subscriberTransport interface {
 }
 
 type groupTransport interface {
+	List(ctx context.Context, options *mailerlite.ListGroupOptions) (*mailerlite.RootGroups, *mailerlite.Response, error)
 	Create(ctx context.Context, groupName string) (*mailerlite.RootGroup, *mailerlite.Response, error)
 	Assign(ctx context.Context, groupID, subscriberID string) (*mailerlite.RootGroup, *mailerlite.Response, error)
 }
@@ -58,6 +59,23 @@ func (m *MailerLiteManager) CreateGroup(ctx context.Context, name string) (strin
 		return "", mapMailerLiteError(err)
 	}
 	return group.Data.ID, nil
+}
+
+func (m *MailerLiteManager) FindOrCreateGroup(ctx context.Context, name string) (string, error) {
+	groups, _, err := m.group.List(ctx, &mailerlite.ListGroupOptions{
+		Filters: &[]mailerlite.Filter{
+			{Name: "name", Value: name},
+		},
+	})
+	if err != nil {
+		return "", mapMailerLiteError(err)
+	}
+
+	if len(groups.Data) > 0 {
+		return groups.Data[0].ID, nil
+	}
+
+	return m.CreateGroup(ctx, name)
 }
 
 func (m *MailerLiteManager) AddSubscriberToGroup(ctx context.Context, subscriberEmail, subscriberName, groupID string) error {
